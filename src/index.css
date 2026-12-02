@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Tema escuro (mesma linguagem do saa-s-template): preto, cinzas gray-*, branco como cor principal.
+       O verde-limão Coprel fica só como acento. */
+    color-scheme: dark;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 220 20% 4%;
+    --card-foreground: 0 0% 100%;
+    --popover: 220 20% 5%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 215 28% 17%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 217 25% 9%;
+    --muted-foreground: 218 11% 65%;
+    --accent: 215 28% 13%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 22% 14%;
+    --input: 215 20% 20%;
+    --ring: 0 0% 70%;
+    --radius: 0.6rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@layer utilities {
+  /* Título com gradiente branco → branco 60% (template) */
+  .text-gradient {
+    background: linear-gradient(to bottom, #ffffff, #ffffff, rgba(255, 255, 255, 0.6));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.04em;
+  }
+  .animate-fade-in {
+    animation: fadeIn 0.6s ease-out;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Conteúdo rich text (TipTap / RichTextContent) */
+.rich-text-content :where(p) { margin: 0.25rem 0; }
+.rich-text-content :where(ul) { list-style: disc; padding-left: 1.25rem; }
+.rich-text-content :where(ol) { list-style: decimal; padding-left: 1.25rem; }
+.rich-text-content :where(a) { color: hsl(var(--primary)); text-decoration: underline; }
+.rich-text-content :where(img) { max-width: 100%; border-radius: 0.5rem; }
+.rich-text-content :where(h1) { font-size: 1.25rem; font-weight: 700; }
+.rich-text-content :where(h2) { font-size: 1.1rem; font-weight: 700; }
+.rich-text-content :where(h3) { font-size: 1rem; font-weight: 600; }
+.rich-text-content :where(blockquote) { border-left: 3px solid hsl(var(--border)); padding-left: 0.75rem; color: hsl(var(--muted-foreground)); }
+.rich-text-content :where(code) { background: hsl(var(--muted)); padding: 0 0.25rem; border-radius: 0.25rem; font-size: 0.85em; }
+.rich-text-content :where(pre) { background: #0b0f17; border: 1px solid hsl(var(--border)); color: #e5e7eb; padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; }
+.rich-text-content ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
+.rich-text-content ul[data-type="taskList"] li { display: flex; gap: 0.5rem; align-items: flex-start; }
+
+.ProseMirror { outline: none; min-height: 4rem; }
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  height: 0;
+}
+
+/* Scrollbar horizontal do quadro */
+.board-scroll::-webkit-scrollbar { height: 10px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+.board-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.35); border-radius: 8px; }

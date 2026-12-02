@@ -1,0 +1,22 @@
+/** Re-export compat — I/O e cache de extras em @/services/kanbanService. */
+export {
+  KANBAN_BUCKET,
+  SIGNED_URL_TTL_SEC,
+  EXTRAS_CACHE_TTL_MS,
+  cardExtrasCache,
+  getFreshExtras,
+  invalidateCardExtras,
+  invalidateCardExtrasCache,
+  fetchCardExtras,
+  signedUrlForKanbanPath,
+  signAttachmentLinks,
+  extractKanbanAnexoPath,
+  openKanbanAnexoHref,
+  prefetchCardExtras,
+  prefetchKanbanEditors,
+  type AttachmentWithLink,
+  type ChecklistWithItems,
+  type ExtrasBundle,
+  type FetchedExtras,
+  type OpenKanbanAnexoResult,
+} from "@/services/kanbanService";
