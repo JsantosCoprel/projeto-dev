@@ -12,6 +12,7 @@ import {
   listarProjetos,
   PRIORIDADE,
   STATUS_PROJETO,
+  pontuacao,
 } from "@/services/projetosService";
 import { listarAulas } from "@/services/conteudoService";
 import { PageHeader, PageShell, LoadingSkeleton } from "@/components/shell";
@@ -22,6 +23,7 @@ import { confirmar } from "@/components/shell/confirmar";
 import { migalhaDaRota } from "@/config/navigation";
 import NaoEncontrado from "@/pages/NaoEncontrado";
 import { ProjetoForm } from "./ProjetoForm";
+import { PainelGit, PainelHoras, PainelLigacoes, PainelMarcos, PainelPronto, PainelSolicitante } from "./PaineisProjeto";
 
 export default function ProjetoDetalhe() {
   const { id = "" } = useParams();
@@ -62,9 +64,11 @@ export default function ProjetoDetalhe() {
           title={p.titulo}
           description={
             <span className="flex flex-wrap items-center gap-2">
+              {p.codigo && <span className="rounded border border-gray-700 px-1.5 font-mono text-[11px] text-gray-300">{p.codigo}</span>}
               <StatusPill {...STATUS_PROJETO[p.status]} />
               <StatusPill {...PRIORIDADE[p.prioridade]} />
-              {posicaoFila > 0 && <span>#{posicaoFila} na fila</span>}
+              <span title="(valor × urgência) ÷ esforço">pontuação {pontuacao(p)}</span>
+              {posicaoFila > 0 && <span>· #{posicaoFila} na fila</span>}
             </span>
           }
           secondaryActions={
@@ -126,6 +130,11 @@ export default function ProjetoDetalhe() {
               <p className="text-sm text-muted-foreground">Sem documentação ainda. Use “Editar” para registrar escopo, decisões e critérios de aceite.</p>
             )}
           </Secao>
+          <div className="grid gap-6 md:grid-cols-2">
+            <PainelPronto projeto={p} podeEditar={podeEditar} />
+            <PainelMarcos projeto={p} podeEditar={podeEditar} />
+          </div>
+          <PainelHoras projeto={p} />
           <Secao
             titulo={<span className="flex items-center gap-1.5"><BookOpenText className="h-4 w-4" /> Conteúdos relacionados</span>}
             acao={
@@ -186,6 +195,9 @@ export default function ProjetoDetalhe() {
               )}
             </dl>
           </Secao>
+          <PainelSolicitante projeto={p} />
+          <PainelGit projeto={p} podeEditar={podeEditar} />
+          <PainelLigacoes projeto={p} />
           {p.ideia && (
             <Secao titulo="Origem">
               <Link to={`/ideias/${p.ideia.id}`} className="flex items-center gap-2 text-sm text-primary hover:underline">

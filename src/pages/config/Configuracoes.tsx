@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Database, Download, GitBranch, Plus, RotateCcw, Settings, Trash2, Upload, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Database, Plug, Download, GitBranch, Plus, RotateCcw, Settings, Trash2, Upload, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -26,8 +26,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { confirmar } from "@/components/shell/confirmar";
 import { migalhaDaRota } from "@/config/navigation";
 import { cn } from "@/lib/utils";
+import { ConfigIntegracoes } from "./ConfigIntegracoes";
 
-type Aba = "fluxo" | "pessoas" | "dados";
+type Aba = "fluxo" | "pessoas" | "integracoes" | "dados";
 const PAPEIS: Papel[] = ["dev", "coordenador", "admin"];
 const CORES = ["#3e63dd", "#8e4ec6", "#30a46c", "#f76b15", "#e5484d", "#0d9488", "#1b1464"];
 
@@ -37,6 +38,7 @@ export default function Configuracoes() {
   const abas: { id: Aba; label: string; icon: typeof Users }[] = [
     { id: "fluxo", label: "Fluxo de aprovação", icon: GitBranch },
     { id: "pessoas", label: "Pessoas e papéis", icon: Users },
+    { id: "integracoes", label: "Padrões e integrações", icon: Plug },
     { id: "dados", label: "Dados (modo teste)", icon: Database },
   ];
   return (
@@ -66,6 +68,7 @@ export default function Configuracoes() {
       </div>
       {aba === "fluxo" && <Fluxo podeEditar={isAdmin} />}
       {aba === "pessoas" && <Pessoas podeEditar={isAdmin} />}
+      {aba === "integracoes" && <ConfigIntegracoes podeEditar={isAdmin} />}
       {aba === "dados" && <Dados />}
     </PageShell>
   );

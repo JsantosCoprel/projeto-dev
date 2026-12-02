@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TagInput } from "@/components/common";
+import { Escala } from "@/components/Escala";
+import { pontuacao } from "@/services/projetosService";
 import { ESFORCO_LABEL, type Esforco, type Ideia, type IdeiaInput } from "@/services/ideiasService";
 
 const VAZIO: IdeiaInput = {
@@ -19,6 +21,8 @@ const VAZIO: IdeiaInput = {
   esforco: "M",
   tags: [],
   links: [],
+  valor: 3,
+  urgencia: 3,
 };
 
 export function IdeiaForm({
@@ -49,6 +53,8 @@ export function IdeiaForm({
             esforco: inicial.esforco,
             tags: inicial.tags ?? [],
             links: inicial.links ?? [],
+            valor: inicial.valor ?? 3,
+            urgencia: inicial.urgencia ?? 3,
           }
         : VAZIO,
     );
@@ -120,6 +126,21 @@ export function IdeiaForm({
             <div className="grid gap-1.5">
               <Label>Áreas / sistemas impactados</Label>
               <TagInput value={f.areas} onChange={(v) => set("areas", v)} placeholder="ERP, Portal, Atendimento…" />
+            </div>
+          </div>
+          <div className="grid gap-4 rounded-lg border border-gray-800 bg-gray-900/30 p-3 sm:grid-cols-3">
+            <div className="grid gap-1.5">
+              <Label>Valor para a Coprel</Label>
+              <Escala value={f.valor} onChange={(v) => set("valor", v)} rotulos={["baixo", "alto"]} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Urgência</Label>
+              <Escala value={f.urgencia} onChange={(v) => set("urgencia", v)} rotulos={["pode esperar", "urgente"]} />
+            </div>
+            <div className="grid gap-1 text-sm">
+              <Label>Pontuação</Label>
+              <p className="text-gradient text-3xl font-medium">{pontuacao(f)}</p>
+              <p className="text-[11px] text-muted-foreground">(valor × urgência) ÷ esforço</p>
             </div>
           </div>
           <div className="grid gap-1.5">

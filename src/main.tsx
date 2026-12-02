@@ -8,6 +8,7 @@ import "@fontsource/poppins/700.css";
 import "./index.css";
 import { registrarTriggers } from "@/data/triggers";
 import { migrarTemaEscuro, seedSeVazio } from "@/data/seed";
+import { migrarProjetosV2, seedConhecimento } from "@/data/seedV2";
 
 registrarTriggers();
 
@@ -18,6 +19,8 @@ if ("serviceWorker" in navigator) {
 
 seedSeVazio()
   .then(() => migrarTemaEscuro())
+  .then(() => migrarProjetosV2())
+  .then(() => seedConhecimento())
   .catch((e) => console.error("Falha ao criar dados de exemplo", e))
   .finally(() => {
     ReactDOM.createRoot(document.getElementById("root")!).render(

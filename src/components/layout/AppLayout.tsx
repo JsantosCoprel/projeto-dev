@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronsUpDown, FlaskConical, Menu, X } from "lucide-react";
-import { NAV } from "@/config/navigation";
+import { NAV, NAV_GRUPOS } from "@/config/navigation";
+import { BuscaGlobal } from "@/components/layout/BuscaGlobal";
 import { useAuth } from "@/contexts/AuthContext";
 import { PAPEL_LABEL } from "@/services/pessoasService";
 import { listarNotificacoes, marcarNotificacoesLidas } from "@/services/atividadesService";
@@ -33,8 +34,11 @@ function Logo() {
 
 function Navegacao({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <nav className="flex flex-col gap-0.5 px-2">
-      {NAV.map((item) => (
+    <nav className="flex flex-col gap-0.5 overflow-y-auto px-2 pb-2">
+      {NAV_GRUPOS.map((g) => (
+        <div key={g.titulo ?? "topo"} className={g.titulo ? "mt-4" : undefined}>
+          {g.titulo && <p className="mb-1 px-3 text-[10px] font-medium uppercase tracking-[0.14em] text-gray-600">{g.titulo}</p>}
+          {g.itens.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
@@ -42,7 +46,7 @@ function Navegacao({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              "group relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors",
               isActive ? "bg-gray-800/60 text-white" : "text-white/60 hover:bg-gray-800/40 hover:text-white",
             )
           }
@@ -55,6 +59,8 @@ function Navegacao({ onNavigate }: { onNavigate?: () => void }) {
             </>
           )}
         </NavLink>
+          ))}
+        </div>
       ))}
     </nav>
   );
@@ -227,11 +233,14 @@ export function AppLayout() {
             <button className="rounded p-1.5 hover:bg-accent lg:hidden" onClick={() => setMenuAberto(true)} aria-label="Abrir menu">
               <Menu className="h-5 w-5" />
             </button>
-            <p className="text-sm text-white/50">
+            <p className="hidden text-sm text-white/50 xl:block">
               {NAV.find((n) => (n.to === "/" ? location.pathname === "/" : location.pathname.startsWith(n.to)))?.descricao}
             </p>
           </div>
-          <Sino />
+          <div className="flex flex-1 items-center justify-end gap-3">
+            <BuscaGlobal />
+            <Sino />
+          </div>
         </header>
         <main className={cn("flex min-h-0 flex-1 flex-col", telaCheia ? "overflow-hidden" : "overflow-y-auto")}>
           <Outlet />

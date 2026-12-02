@@ -12,13 +12,18 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarDays, CheckCircle2, ChevronDown, FolderKanban, GripVertical, Lightbulb, ListOrdered, Plus } from "lucide-react";
+import { AlertTriangle, ArrowDownWideNarrow, CalendarDays, CheckCircle2, ChevronDown, FolderKanban, GripVertical, Lightbulb, ListOrdered, Plus } from "lucide-react";
+import { confirmar } from "@/components/shell/confirmar";
+import { listaKanbanEhConcluida } from "@/lib/kanban-card";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   criarProjeto,
   listarProjetos,
   moverNaFila,
+  ordenarPorPontuacao,
+  pontuacao,
+  dodPendentes,
   PRIORIDADE,
   STATUS_PROJETO,
   type Projeto,
@@ -83,6 +88,23 @@ export default function Projetos() {
             isCoordenador
               ? "Ordem oficial de desenvolvimento. Arraste para repriorizar — todo o time vê a mesma fila."
               : "Ordem oficial de desenvolvimento definida pela coordenação. Todo o time vê a mesma fila."
+          }
+          secondaryActions={
+            isCoordenador ? (
+              <Button
+                variant="outline"
+                size="sm"
+                title="Reordena a fila pela pontuação (valor × urgência ÷ esforço)"
+                onClick={async () => {
+                  if (!(await confirmar("Reordenar a fila inteira pela pontuação? A ordem manual atual será substituída.", { confirmarLabel: "Reordenar", destrutivo: false }))) return;
+                  await ordenarPorPontuacao(q.data ?? []);
+                  await qc.invalidateQueries();
+                  toast.success("Fila ordenada pela pontuação");
+                }}
+              >
+                <ArrowDownWideNarrow /> Ordenar por pontuação
+              </Button>
+            ) : undefined
           }
           primaryAction={
             isCoordenador ? (
@@ -187,9 +209,15 @@ function LinhaProjeto({ projeto: p, posicao, arrastavel }: { projeto: Projeto; p
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Link to={`/projetos/${p.id}`} className="font-semibold hover:underline">
+          {p.codigo && <span className="font-mono text-[11px] text-gray-500">{p.codigo}</span>}
+          <Link to={`/projetos/${p.id}`} className="font-medium hover:underline">
             {p.titulo}
           </Link>
+          {p.card?.list && listaKanbanEhConcluida(p.card.list.nome) && dodPendentes(p).length > 0 && (
+            <span title="Cartão concluído, mas faltam itens da definição de pronto" className="flex items-center gap-1 text-[11px] text-amber-400">
+              <AlertTriangle className="h-3.5 w-3.5" /> pronto pendente
+            </span>
+          )}
           {p.ideia && (
             <Link to={`/ideias/${p.ideia.id}`} title="Veio de uma ideia aprovada" className="text-amber-400">
               <Lightbulb className="h-3.5 w-3.5" />
@@ -210,6 +238,10 @@ function LinhaProjeto({ projeto: p, posicao, arrastavel }: { projeto: Projeto; p
           )}
           <Tags tags={p.tags} />
         </div>
+      </div>
+      <div className="hidden w-14 text-right sm:block" title="Pontuação: (valor × urgência) ÷ esforço">
+        <p className="text-lg font-medium leading-none">{pontuacao(p)}</p>
+        <p className="text-[10px] text-muted-foreground">pontos</p>
       </div>
       <StatusPill {...PRIORIDADE[p.prioridade]} className="hidden sm:inline-flex" />
       <div className="hidden w-36 items-center gap-2 md:flex">

@@ -5,6 +5,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { localDb } from "@/data/localDb";
 import { setCurrentUserId } from "@/data/session";
+import { migrarProjetosV2, seedConhecimento } from "@/data/seedV2";
 
 const P = {
   admin: "00000000-0000-4000-8000-00000000a001",
@@ -365,5 +366,7 @@ export async function rodarSeed() {
   await ins("notifications", [
     { recipient_id: P.admin, actor_id: P.coord, type: "ideia_aprovacao", preview: "Painel de indicadores aprovado e na fila", link: `/projetos/${projetos[2].id}` },
   ]);
+  await migrarProjetosV2();
+  await seedConhecimento();
   localDb.flushNow();
 }

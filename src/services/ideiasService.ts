@@ -30,6 +30,10 @@ export type Ideia = {
   projeto_id: string | null;
   /** Quem já aprovou a etapa atual (para regra "todos"). */
   aprovacoes_etapa: string[];
+  /** 1–5: quanto valor gera. */
+  valor: number;
+  /** 1–5: quão urgente é. */
+  urgencia: number;
   autor_id: string | null;
   created_at: string;
   updated_at: string;
@@ -99,7 +103,7 @@ async function evento(ideiaId: string, tipo: TipoEvento, extra?: { etapa_id?: st
   await supabase.from("ideia_eventos").insert({ ideia_id: ideiaId, autor_id: getCurrentUserId(), tipo, ...extra });
 }
 
-export type IdeiaInput = Pick<Ideia, "titulo" | "problema" | "proposta" | "beneficio" | "areas" | "esforco" | "tags" | "links">;
+export type IdeiaInput = Pick<Ideia, "titulo" | "problema" | "proposta" | "beneficio" | "areas" | "esforco" | "tags" | "links" | "valor" | "urgencia">;
 
 export async function criarIdeia(input: IdeiaInput, enviar: boolean): Promise<Ideia> {
   const { data, error } = await supabase
@@ -233,6 +237,10 @@ export async function decidir(id: string, decisao: Decisao, parecer: string) {
         .join(""),
       ideia_id: ideia.id,
       tags: ideia.tags,
+      valor: ideia.valor ?? 3,
+      urgencia: ideia.urgencia ?? 3,
+      esforco: ideia.esforco,
+      area: ideia.areas?.[0] ?? null,
     },
     { silencioso: true },
   );

@@ -19,6 +19,14 @@ import TrilhaPage from "@/pages/conteudo/TrilhaPage";
 import AulaPage from "@/pages/conteudo/AulaPage";
 import Configuracoes from "@/pages/config/Configuracoes";
 import NaoEncontrado from "@/pages/NaoEncontrado";
+import Sistemas, { SistemaDetalhe } from "@/pages/conhecimento/Sistemas";
+import Decisoes, { DecisaoDetalhe } from "@/pages/conhecimento/Decisoes";
+import Padroes from "@/pages/conhecimento/Padroes";
+import Ritos, { RitoDetalhe } from "@/pages/equipe/Ritos";
+import Equipe from "@/pages/equipe/Equipe";
+import Indicadores from "@/pages/gestao/Indicadores";
+import Roadmap from "@/pages/gestao/Roadmap";
+import StatusSemanal from "@/pages/gestao/StatusSemanal";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: false, retry: false } },
@@ -50,6 +58,18 @@ export default function App() {
                 <Route path="conteudo" element={<Conteudo />} />
                 <Route path="conteudo/trilha/:id" element={<TrilhaPage />} />
                 <Route path="conteudo/aula/:id" element={<AulaPage />} />
+                <Route path="sistemas" element={<Sistemas />} />
+                <Route path="sistemas/:id" element={<SistemaDetalhe />} />
+                <Route path="decisoes" element={<Decisoes />} />
+                <Route path="decisoes/:id" element={<DecisaoDetalhe />} />
+                <Route path="padroes" element={<Padroes />} />
+                <Route path="padroes/:id" element={<Padroes />} />
+                <Route path="ritos" element={<Ritos />} />
+                <Route path="ritos/:id" element={<RitoDetalhe />} />
+                <Route path="equipe" element={<Equipe />} />
+                <Route path="indicadores" element={<Indicadores />} />
+                <Route path="roadmap" element={<Roadmap />} />
+                <Route path="status" element={<StatusSemanal />} />
                 <Route path="config" element={<Configuracoes />} />
                 <Route path="*" element={<NaoEncontrado />} />
               </Route>

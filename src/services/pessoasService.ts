@@ -9,6 +9,8 @@ export type Perfil = {
   papel: Papel;
   cargo: string | null;
   ativo: boolean;
+  /** Projetos em desenvolvimento ao mesmo tempo. */
+  capacidade?: number;
 };
 
 export const PAPEL_LABEL: Record<Papel, string> = {

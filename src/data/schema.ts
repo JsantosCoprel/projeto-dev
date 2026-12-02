@@ -24,7 +24,7 @@ const setNull = (table: string): Fk => ({ table, onDelete: "set null" });
 export const SCHEMA: Record<string, TableDef> = {
   // ---------------------------------------------------------------- pessoas
   profiles: {
-    defaults: { avatar_url: null, papel: "dev", cargo: null, ativo: true },
+    defaults: { avatar_url: null, papel: "dev", cargo: null, ativo: true, capacidade: 2 },
     hasUpdatedAt: true,
   },
 
@@ -158,6 +158,8 @@ export const SCHEMA: Record<string, TableDef> = {
       etapa_id: null,
       projeto_id: null,
       aprovacoes_etapa: () => [],
+      valor: 3,
+      urgencia: 3,
     },
     fks: {
       autor_id: setNull("profiles"),
@@ -191,6 +193,16 @@ export const SCHEMA: Record<string, TableDef> = {
       tags: () => [],
       entregue_em: null,
       iniciado_em: null,
+      codigo: null,
+      valor: 3,
+      urgencia: 3,
+      esforco: "M",
+      solicitante: null,
+      solicitante_email: null,
+      area: null,
+      sistema_ids: () => [],
+      criterios_pronto: () => [],
+      horas_previstas: null,
     },
     fks: {
       ideia_id: setNull("ideias"),
@@ -199,6 +211,85 @@ export const SCHEMA: Record<string, TableDef> = {
       board_id: setNull("boards"),
       created_by: setNull("profiles"),
     },
+    hasUpdatedAt: true,
+  },
+
+  marcos: {
+    defaults: { data_prevista: null, data_real: null, descricao: null, posicao: 0 },
+    fks: { projeto_id: cascade("projetos") },
+    hasUpdatedAt: true,
+  },
+  apontamentos: {
+    defaults: { descricao: null, card_id: null },
+    fks: { projeto_id: cascade("projetos"), profile_id: setNull("profiles"), card_id: setNull("cards") },
+  },
+
+  // ---------------------------------------------------------------- conhecimento
+  sistemas: {
+    defaults: {
+      sigla: null,
+      descricao: "",
+      tecnologias: () => [],
+      responsavel_id: null,
+      repositorio: null,
+      url_producao: null,
+      servidor: null,
+      criticidade: "media",
+      status: "ativo",
+      integracoes: () => [],
+      area: null,
+    },
+    fks: { responsavel_id: setNull("profiles") },
+    hasUpdatedAt: true,
+  },
+  decisoes: {
+    defaults: {
+      status: "proposta",
+      contexto: "",
+      decisao: "",
+      alternativas: "",
+      consequencias: "",
+      projeto_id: null,
+      sistema_id: null,
+      substituida_por: null,
+      tags: () => [],
+    },
+    fks: {
+      projeto_id: setNull("projetos"),
+      sistema_id: setNull("sistemas"),
+      autor_id: setNull("profiles"),
+      substituida_por: setNull("decisoes"),
+    },
+    hasUpdatedAt: true,
+  },
+  padroes: {
+    defaults: { categoria: "Código", conteudo: "", tags: () => [], posicao: 0 },
+    fks: { autor_id: setNull("profiles") },
+    hasUpdatedAt: true,
+  },
+
+  // ---------------------------------------------------------------- equipe / ritos
+  ritos: {
+    defaults: {
+      tipo: "encontro",
+      pauta: "",
+      ata: "",
+      participantes: () => [],
+      acoes: () => [],
+      aula_id: null,
+      projeto_id: null,
+      status: "agendado",
+    },
+    fks: { aula_id: setNull("aulas"), projeto_id: setNull("projetos"), created_by: setNull("profiles") },
+    hasUpdatedAt: true,
+  },
+  ausencias: {
+    defaults: { motivo: "Férias" },
+    fks: { profile_id: cascade("profiles") },
+  },
+  /** Chave/valor de configuração do portal (DoD padrão, GitHub, Teams…). */
+  config: {
+    pk: ["chave"],
     hasUpdatedAt: true,
   },
 

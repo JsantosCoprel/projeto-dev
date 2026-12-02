@@ -8,8 +8,31 @@ import { getCurrentUserId } from "@/data/session";
 import { midPosition } from "@/lib/kanban";
 import { listaKanbanEhConcluida } from "@/lib/kanban-card";
 import { registrarAtividade, notificar } from "@/services/atividadesService";
+import { lerConfig } from "@/services/configService";
 
 export type StatusProjeto = "fila" | "desenvolvimento" | "pausado" | "entregue";
+export type Esforco = "P" | "M" | "G" | "GG";
+export type CriterioPronto = { id: string; texto: string; feito: boolean; por?: string | null; em?: string | null };
+export type Marco = {
+  id: string;
+  projeto_id: string;
+  titulo: string;
+  descricao: string | null;
+  data_prevista: string | null;
+  data_real: string | null;
+  posicao: number;
+};
+export type Apontamento = {
+  id: string;
+  projeto_id: string;
+  profile_id: string | null;
+  card_id: string | null;
+  data: string;
+  minutos: number;
+  descricao: string | null;
+  created_at: string;
+  pessoa?: { nome: string } | null;
+};
 export type Prioridade = "baixa" | "media" | "alta" | "critica";
 
 export type Projeto = {
@@ -28,6 +51,16 @@ export type Projeto = {
   tags: string[];
   iniciado_em: string | null;
   entregue_em: string | null;
+  codigo: string | null;
+  valor: number;
+  urgencia: number;
+  esforco: Esforco;
+  solicitante: string | null;
+  solicitante_email: string | null;
+  area: string | null;
+  sistema_ids: string[];
+  criterios_pronto: CriterioPronto[];
+  horas_previstas: number | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -50,6 +83,20 @@ export const PRIORIDADE: Record<Prioridade, { label: string; cls: string; peso: 
   baixa: { label: "Baixa", cls: "bg-gray-800 text-gray-300", peso: 1 },
 };
 
+export const ESFORCO_PESO: Record<Esforco, number> = { P: 1, M: 2, G: 3, GG: 5 };
+
+/** Pontuação de priorização: (valor × urgência) ÷ esforço. Quanto maior, mais cedo. */
+export function pontuacao(p: { valor?: number | null; urgencia?: number | null; esforco?: Esforco | null }) {
+  const v = p.valor ?? 3;
+  const u = p.urgencia ?? 3;
+  const e = ESFORCO_PESO[p.esforco ?? "M"] ?? 2;
+  return Math.round(((v * u) / e) * 10) / 10;
+}
+
+export function dodPendentes(p: Pick<Projeto, "criterios_pronto">) {
+  return (p.criterios_pronto ?? []).filter((c) => !c.feito);
+}
+
 const SELECT =
   "*, responsavel:profiles!responsavel_id(id, nome), card:cards(id, titulo, list:board_lists(id, nome)), ideia:ideias(id, titulo)";
 
@@ -57,12 +104,14 @@ const SELECT =
 async function sincronizarComKanban() {
   const { data } = await supabase
     .from("projetos")
-    .select("id, titulo, status, card:cards(id, archived, list:board_lists(nome))")
+    .select("id, titulo, status, criterios_pronto, card:cards(id, archived, list:board_lists(nome))")
     .not("card_id", "is", null);
   for (const p of (data ?? []) as any[]) {
     const lista = p.card?.list?.nome as string | undefined;
     if (!lista) continue;
-    const concluido = listaKanbanEhConcluida(lista);
+    const cardConcluido = listaKanbanEhConcluida(lista);
+    // Definição de Pronto: só entrega com o checklist completo.
+    const concluido = cardConcluido && dodPendentes(p).length === 0;
     if (concluido && p.status !== "entregue") {
       await supabase
         .from("projetos")
@@ -77,7 +126,7 @@ async function sincronizarComKanban() {
       });
     } else if (!concluido && p.status === "entregue") {
       await supabase.from("projetos").update({ status: "desenvolvimento", entregue_em: null }).eq("id", p.id);
-    } else if (!concluido && p.status === "fila") {
+    } else if (!cardConcluido && p.status === "fila") {
       await supabase.from("projetos").update({ status: "desenvolvimento" }).eq("id", p.id);
     }
   }
@@ -107,9 +156,24 @@ export async function criarProjeto(
     .order("posicao", { ascending: false })
     .limit(1);
   const posicao = midPosition(ultimos?.[0]?.posicao ?? null, null);
+  const cfg = await lerConfig();
+  const { data: todos } = await supabase.from("projetos").select("codigo");
+  const maior = Math.max(
+    0,
+    ...((todos ?? []) as { codigo: string | null }[]).map((x) => Number(x.codigo?.split("-")[1]) || 0),
+  );
+  const criterios_pronto =
+    input.criterios_pronto ??
+    cfg.dod_padrao.map((texto, i) => ({ id: `${Date.now()}-${i}`, texto, feito: false }));
   const { data, error } = await supabase
     .from("projetos")
-    .insert({ ...input, posicao, created_by: getCurrentUserId() })
+    .insert({
+      ...input,
+      posicao,
+      codigo: `${cfg.prefixo_codigo}-${maior + 1}`,
+      criterios_pronto,
+      created_by: getCurrentUserId(),
+    })
     .select()
     .single();
   if (error) throw error;
@@ -209,7 +273,7 @@ export async function iniciarDesenvolvimento(id: string): Promise<{ boardId: str
     .insert({
       board_id: boardId,
       list_id: listId,
-      titulo: projeto.titulo,
+      titulo: projeto.codigo ? `${projeto.codigo} · ${projeto.titulo}` : projeto.titulo,
       descricao: `${projeto.descricao || ""}<p><a href="/projetos/${projeto.id}">↗ Ver projeto no Portal DEV</a></p>`,
       posicao: midPosition(ultimo?.[0]?.posicao ?? null, null),
       due_at: projeto.previsao ? new Date(`${projeto.previsao}T18:00:00`).toISOString() : null,
@@ -232,4 +296,130 @@ export async function iniciarDesenvolvimento(id: string): Promise<{ boardId: str
     ref_id: id,
   });
   return { boardId, cardId: card.id };
+}
+
+/** Reordena a fila inteira pela pontuação (empate: prioridade). */
+export async function ordenarPorPontuacao(projetos: Projeto[]) {
+  const ativos = projetos
+    .filter((p) => p.status !== "entregue")
+    .sort((a, b) => pontuacao(b) - pontuacao(a) || PRIORIDADE[b.prioridade].peso - PRIORIDADE[a.prioridade].peso);
+  for (const [i, p] of ativos.entries()) {
+    await supabase.from("projetos").update({ posicao: (i + 1) * 1000 }).eq("id", p.id);
+  }
+  await registrarAtividade({
+    tipo: "fila_reordenada",
+    modulo: "projetos",
+    titulo: "Fila de projetos reordenada pela pontuação",
+    link: "/projetos",
+  });
+}
+
+/** Marca/desmarca um item da Definição de Pronto. */
+export async function marcarCriterio(projeto: Projeto, criterioId: string, feito: boolean) {
+  const criterios = projeto.criterios_pronto.map((c) =>
+    c.id === criterioId
+      ? { ...c, feito, por: feito ? getCurrentUserId() : null, em: feito ? new Date().toISOString() : null }
+      : c,
+  );
+  await supabase.from("projetos").update({ criterios_pronto: criterios }).eq("id", projeto.id);
+}
+
+export async function salvarCriterios(projetoId: string, criterios: CriterioPronto[]) {
+  await supabase.from("projetos").update({ criterios_pronto: criterios }).eq("id", projetoId);
+}
+
+// ---------------------------------------------------------------- marcos
+export async function listarMarcos(projetoId?: string): Promise<Marco[]> {
+  let q = supabase.from("marcos").select("*").order("data_prevista", { ascending: true, nullsFirst: false });
+  if (projetoId) q = q.eq("projeto_id", projetoId);
+  const { data } = await q;
+  return (data ?? []) as Marco[];
+}
+
+export async function salvarMarco(m: Partial<Marco> & { projeto_id: string; titulo: string }) {
+  if (m.id) await supabase.from("marcos").update(m).eq("id", m.id);
+  else await supabase.from("marcos").insert(m);
+}
+
+export async function removerMarco(id: string) {
+  await supabase.from("marcos").delete().eq("id", id);
+}
+
+// ---------------------------------------------------------------- horas
+export async function listarApontamentos(projetoId?: string): Promise<Apontamento[]> {
+  let q = supabase
+    .from("apontamentos")
+    .select("*, pessoa:profiles!profile_id(nome)")
+    .order("data", { ascending: false });
+  if (projetoId) q = q.eq("projeto_id", projetoId);
+  const { data } = await q;
+  return (data ?? []) as Apontamento[];
+}
+
+export async function apontarHoras(a: { projeto_id: string; data: string; minutos: number; descricao?: string | null }) {
+  if (!a.minutos || a.minutos <= 0) throw new Error("Informe o tempo.");
+  await supabase.from("apontamentos").insert({ ...a, profile_id: getCurrentUserId() });
+}
+
+export async function removerApontamento(id: string) {
+  await supabase.from("apontamentos").delete().eq("id", id);
+}
+
+/** Minutos registrados pelo botão "Iniciar" dos itens de checklist do cartão do projeto. */
+export async function minutosDoChecklist(cardId: string | null): Promise<number> {
+  if (!cardId) return 0;
+  const { data: listas } = await supabase.from("card_checklists").select("id").eq("card_id", cardId);
+  const ids = ((listas ?? []) as { id: string }[]).map((l) => l.id);
+  if (!ids.length) return 0;
+  const { data } = await supabase
+    .from("card_checklist_items")
+    .select("started_at, completed_at")
+    .in("checklist_id", ids);
+  let total = 0;
+  for (const it of (data ?? []) as { started_at: string | null; completed_at: string | null }[]) {
+    if (!it.started_at) continue;
+    const fim = it.completed_at ? new Date(it.completed_at) : new Date();
+    total += Math.max(0, (fim.getTime() - new Date(it.started_at).getTime()) / 60000);
+  }
+  return Math.round(total);
+}
+
+/** Link de e-mail para avisar o solicitante sobre o status do projeto. */
+export function mailtoSolicitante(p: Projeto) {
+  if (!p.solicitante_email) return null;
+  const st = STATUS_PROJETO[p.status].label;
+  const linhas = [
+    `Olá${p.solicitante ? `, ${p.solicitante}` : ""}!`,
+    "",
+    `Atualização do projeto ${p.codigo ?? ""} — ${p.titulo}:`,
+    `• Status: ${st}`,
+    p.card?.list ? `• Etapa atual: ${p.card.list.nome}` : null,
+    p.previsao ? `• Previsão de entrega: ${new Date(`${p.previsao}T12:00:00`).toLocaleDateString("pt-BR")}` : null,
+    p.responsavel ? `• Responsável no time DEV: ${p.responsavel.nome}` : null,
+    "",
+    "Time de Desenvolvimento Coprel",
+  ].filter((x): x is string => x !== null);
+  return `mailto:${encodeURIComponent(p.solicitante_email)}?subject=${encodeURIComponent(
+    `[${p.codigo ?? "Projeto"}] ${p.titulo} — ${st}`,
+  )}&body=${encodeURIComponent(linhas.join("\n"))}`;
+}
+
+/** Move o cartão do projeto para a etapa de revisão ou de concluído do quadro. */
+export async function moverCartaoDoProjeto(p: Projeto, alvo: "revisao" | "concluido") {
+  if (!p.card_id || !p.board_id) throw new Error("Projeto ainda não tem cartão no quadro.");
+  const { data: listas } = await supabase
+    .from("board_lists")
+    .select("id, nome, posicao")
+    .eq("board_id", p.board_id)
+    .eq("archived", false)
+    .order("posicao");
+  const lista = ((listas ?? []) as { id: string; nome: string }[]).find((l) =>
+    alvo === "concluido" ? listaKanbanEhConcluida(l.nome) : /revis|qa|homolog/i.test(l.nome),
+  );
+  if (!lista) throw new Error(`O quadro não tem uma etapa de ${alvo === "concluido" ? "concluído" : "revisão"}.`);
+  await supabase
+    .from("cards")
+    .update({ list_id: lista.id, completed_at: alvo === "concluido" ? new Date().toISOString() : null })
+    .eq("id", p.card_id);
+  return lista.nome;
 }
